@@ -31,9 +31,9 @@ class ReportController extends Controller
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
             if ($type === 'pembelian') {
-                fputcsv($out, ['Nomor faktur', 'Tanggal', 'Distributor', 'Pencatat', 'Total (Rp)'], ',', '"', '');
+                fputcsv($out, ['Nomor bukti', 'Tanggal', 'Distributor / sumber', 'Pencatat', 'Total (Rp)'], ',', '"', '');
                 foreach ($reports->purchases($from, $to)->with(['distributor', 'user'])->orderBy('id')->lazyById(500) as $invoice) {
-                    fputcsv($out, [$this->safeCell($invoice->no_faktur), $invoice->tanggal->format('d/m/Y'), $this->safeCell($invoice->distributor->nama), $this->safeCell($invoice->user->name), $invoice->total], ',', '"', '');
+                    fputcsv($out, [$this->safeCell($invoice->no_faktur), $invoice->tanggal->format('d/m/Y'), $this->safeCell($invoice->distributor?->nama ?? 'Pembelian mandiri'), $this->safeCell($invoice->user->name), $invoice->total], ',', '"', '');
                 }
             } else {
                 fputcsv($out, ['Nomor transaksi', 'Waktu', 'Kasir', 'Total (Rp)', 'Tunai (Rp)', 'Kembalian (Rp)'], ',', '"', '');

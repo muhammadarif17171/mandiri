@@ -11,8 +11,8 @@ class StockInRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'distributor_id' => 'required|integer|exists:distributors,id',
-            'no_faktur' => ['required', 'string', 'max:100', Rule::unique('stock_ins', 'no_faktur')->where('distributor_id', $this->input('distributor_id'))],
+            'distributor_id' => 'nullable|integer|exists:distributors,id',
+            'no_faktur' => ['nullable', 'string', 'max:100', Rule::unique('stock_ins', 'no_faktur')->where('distributor_id', $this->input('distributor_id'))],
             'tanggal' => 'required|date_format:Y-m-d',
             'items' => 'required|array|min:1|max:100',
             'items.*.product_id' => 'required|integer|distinct|exists:products,id',
