@@ -47,6 +47,42 @@ class StockTransactionTest extends TestCase
         $this->get('/owner/barang-masuk')->assertOk()->assertSee('INV-001');
     }
 
+    public function test_owner_can_receive_self_purchased_stock_without_a_distributor_or_invoice_number(): void
+    {
+        $this->distributor->delete();
+        $this->actingAs($this->owner)->get('/owner/barang-masuk/create')->assertOk()
+            ->assertDontSee('Tambahkan distributor')
+            ->assertDontSee('type="submit" disabled', false);
+
+        $this->post('/owner/barang-masuk', [
+            'tanggal' => today()->toDateString(),
+            'items' => [['product_id' => $this->product->id, 'jumlah' => 4, 'harga_beli' => 8000]],
+        ])->assertSessionHasNoErrors();
+
+        $invoice = StockIn::firstOrFail();
+        $this->assertNull($invoice->distributor_id);
+        $this->assertMatchesRegularExpression('/^MANDIRI-[0-9A-HJKMNP-TV-Z]{26}$/', $invoice->no_faktur);
+        $this->assertSame(4, $this->product->fresh()->stok);
+        $this->get('/owner/barang-masuk')->assertOk()->assertSee('Pembelian mandiri')->assertSee($invoice->no_faktur);
+        $this->get('/owner/laporan')->assertOk()->assertSee('Pembelian mandiri')->assertSee($invoice->no_faktur);
+        $csv = $this->get('/owner/laporan/export?jenis=pembelian')->assertOk()->streamedContent();
+        $this->assertStringContainsString('Pembelian mandiri', $csv);
+    }
+
+    public function test_duplicate_self_purchase_receipt_number_is_rejected(): void
+    {
+        $this->distributor->delete();
+        $data = [
+            'no_faktur' => 'OWNER-RECEIPT-001',
+            'tanggal' => today()->toDateString(),
+            'items' => [['product_id' => $this->product->id, 'jumlah' => 4, 'harga_beli' => 8000]],
+        ];
+
+        $this->actingAs($this->owner)->post('/owner/barang-masuk', $data)->assertSessionHasNoErrors();
+        $this->post('/owner/barang-masuk', $data)->assertSessionHasErrors('no_faktur');
+        $this->assertDatabaseCount('stock_ins', 1);
+    }
+
     public function test_sale_uses_server_price_decrements_stock_and_prints_both_sizes(): void
     {
         $this->stock();

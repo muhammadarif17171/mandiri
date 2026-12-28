@@ -6,6 +6,7 @@ use App\Models\{Product, Sale, StockIn, StockInItem, User};
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class StockService
@@ -20,9 +21,10 @@ class StockService
                 foreach ($data['items'] as $item) {
                     $total += (int) $item['jumlah'] * (int) $item['harga_beli'];
                 }
+                $invoiceNumber = $data['no_faktur'] ?? 'MANDIRI-'.Str::ulid();
                 $invoice = StockIn::create([
-                    'distributor_id' => $data['distributor_id'], 'user_id' => $user->id,
-                    'no_faktur' => $data['no_faktur'], 'tanggal' => $data['tanggal'], 'total' => $total,
+                    'distributor_id' => $data['distributor_id'] ?? null, 'user_id' => $user->id,
+                    'no_faktur' => $invoiceNumber, 'tanggal' => $data['tanggal'], 'total' => $total,
                 ]);
                 foreach ($data['items'] as $item) {
                     $quantity = (int) $item['jumlah'];
@@ -35,7 +37,7 @@ class StockService
                 return $invoice;
             }, 3);
         } catch (UniqueConstraintViolationException $e) {
-            throw ValidationException::withMessages(['no_faktur' => 'Nomor faktur distributor ini sudah dicatat.']);
+            throw ValidationException::withMessages(['no_faktur' => 'Nomor bukti pembelian ini sudah dicatat.']);
         }
     }
 
